@@ -21,6 +21,7 @@ export const SITEMAP_ROUTES: SitemapRoute[] = [
   { path: '/loans/home-interior-finance', changefreq: 'weekly', priority: 0.9 },
   { path: '/loans/home-renovation-finance', changefreq: 'weekly', priority: 0.9 },
   { path: '/loans/property-related-finance', changefreq: 'weekly', priority: 0.9 },
+  { path: '/experience-centres', changefreq: 'weekly', priority: 0.9 },
   { path: '/portfolio', changefreq: 'weekly', priority: 0.9 },
   { path: '/completed-projects', changefreq: 'weekly', priority: 0.9 },
   { path: '/restaurant-interior-gallery', changefreq: 'weekly', priority: 0.9 },

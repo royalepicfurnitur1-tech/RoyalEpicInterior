@@ -21,6 +21,7 @@ import {
   injectLoansPageIntoHtml,
   injectLoanServicePageIntoHtml,
   injectLoanPageNotFoundIntoHtml,
+  injectExperienceCentresIntoHtml,
   injectBlogListIntoHtml,
   injectBlogPostIntoHtml,
   SITE_URL
@@ -838,6 +839,24 @@ async function startServer() {
       }
     } catch (err: any) {
       console.warn("[LoansServiceSSR] Error rendering /loans/:slug HTML:", err?.message || err);
+      next();
+    }
+  });
+
+  // Royal Epic Experience Centres Route (/experience-centres) - Host-Aware Self-Canonical & Structured Data
+  app.get("/experience-centres", async (req, res, next) => {
+    try {
+      const hostOrigin = resolveRequestHostOrigin(req);
+      const template = await getIndexHtmlTemplate(req.originalUrl || "/experience-centres");
+      const enrichedHtml = injectExperienceCentresIntoHtml(template, hostOrigin);
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate, max-age=0");
+      res.setHeader("Pragma", "no-cache");
+      res.setHeader("Expires", "0");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.status(200).send(enrichedHtml);
+    } catch (err: any) {
+      console.warn("[ExperienceCentresSSR] Error rendering /experience-centres HTML:", err?.message || err);
       next();
     }
   });

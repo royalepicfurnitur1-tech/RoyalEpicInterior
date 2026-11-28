@@ -36,6 +36,8 @@ import { PublicPropertyDetailPage } from './pages/PublicPropertyDetailPage';
 import { PropertiesShowcaseSection } from './components/PropertiesShowcaseSection';
 import { PublicLoansPage } from './pages/PublicLoansPage';
 import { LoansShowcaseSection } from './components/LoansShowcaseSection';
+import { ExperienceCentresPage } from './pages/ExperienceCentresPage';
+import { ExperienceCentresShowcaseSection } from './components/ExperienceCentresShowcaseSection';
 import { BlogKnowledgeCentrePage } from './pages/BlogKnowledgeCentrePage';
 import { ActiveTab, CartItem, ProductVariation } from './types';
 import { submitLeadToSupabase } from './lib/supabase';
@@ -704,6 +706,11 @@ export default function App() {
           />
         ) : currentPath === '/loans' || currentPath.startsWith('/loans/') ? (
           <PublicLoansPage currentPath={currentPath} onNavigate={navigateTo} />
+        ) : currentPath === '/experience-centres' ? (
+          <ExperienceCentresPage
+            onNavigate={navigateTo}
+            onRequestQuote={(title) => handleOpenQuote(title)}
+          />
         ) : currentPath.startsWith('/products/') ? (
           (() => {
             const slug = currentPath.replace(/^\/products\//, '').split('?')[0].replace(/\/$/, '');
@@ -780,6 +787,7 @@ export default function App() {
                   onSelectProperty={(slug) => navigateTo(`/properties/${slug}`)}
                 />
                 <LoansShowcaseSection onNavigate={navigateTo} />
+                <ExperienceCentresShowcaseSection onNavigate={navigateTo} />
                 <PortfolioSection onRequestQuote={(title) => handleOpenQuote(title)} />
                 <BlogSection onRequestQuote={(title) => handleOpenQuote(title)} onNavigate={navigateTo} />
                 <ContactSection />

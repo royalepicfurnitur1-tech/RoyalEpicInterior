@@ -2753,4 +2753,198 @@ export function injectBlogPostIntoHtml(
   return html;
 }
 
+/**
+ * Render public Royal Epic Experience Centres page (/experience-centres) HTML
+ * with host-aware self-canonical URL, Open Graph & Twitter meta tags,
+ * WebPage + BreadcrumbList JSON-LD structured data, and semantic SSR HTML inside #root.
+ */
+export function injectExperienceCentresIntoHtml(
+  templateHtml: string,
+  hostOrigin: string = SITE_URL
+): string {
+  const effectiveOrigin = (hostOrigin || SITE_URL).replace(/\/+$/, '');
+  const canonicalUrl = `${effectiveOrigin}/experience-centres`;
+  const pageTitle = 'Royal Epic Experience Centres in Bengaluru | Coming Soon';
+  const metaDesc =
+    "Discover Royal Epic's four upcoming Experience Centre locations across Bengaluru – Bannerghatta Road, Devanahalli Road, Sarjapur Road and Doddaballapur Road.";
+  const ogImage = `${effectiveOrigin}/images/royal-epic-experience-centre-exterior.png`;
+
+  let html = templateHtml;
+
+  // 1. <title>
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`);
+
+  // 2. <meta name="description">
+  const metaDescTag = `<meta name="description" content="${escapeHtml(metaDesc)}" />`;
+  if (/<meta\s+name=["']description["'][^>]*>/i.test(html)) {
+    html = html.replace(/<meta\s+name=["']description["'][^>]*>/i, metaDescTag);
+  } else {
+    html = html.replace('</head>', `  ${metaDescTag}\n  </head>`);
+  }
+
+  // 3. Host-aware self-canonical URL
+  const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
+  if (/<link\s+rel=["']canonical["'][^>]*>/i.test(html)) {
+    html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, canonicalTag);
+  } else {
+    html = html.replace('</head>', `  ${canonicalTag}\n  </head>`);
+  }
+
+  // 4. Open Graph & Twitter tags (in-place replacement, no duplicates)
+  html = applyCleanSocialMetaAndOrigin(html, {
+    title: pageTitle,
+    description: metaDesc,
+    canonicalUrl,
+    ogImage,
+    ogType: 'website',
+    effectiveOrigin,
+  });
+
+  // 5. Structured Data: WebPage & BreadcrumbList
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: pageTitle,
+      description: metaDesc,
+      url: canonicalUrl,
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImage,
+      },
+      about: {
+        '@type': 'Organization',
+        name: 'Royal Epic Interiors',
+        url: `${effectiveOrigin}/`,
+        description:
+          'Royal Epic – Building Construction & Turnkey Interiors – upcoming Experience Centres across Bengaluru at Bannerghatta Road, Devanahalli Road, Sarjapur Road and Doddaballapur Road.',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${effectiveOrigin}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Experience Centres',
+          item: canonicalUrl,
+        },
+      ],
+    },
+  ];
+
+  const jsonLdScript = `\n    <!-- Royal Epic Experience Centres Structured Data -->\n    <script type="application/ld+json" id="experience-centres-schema">\n${JSON.stringify(structuredData, null, 2)}\n    </script>\n  `;
+  html = html.replace('</head>', `${jsonLdScript}</head>`);
+
+  // 6. Semantic Pre-rendered HTML inside <div id="root">
+  const preRenderedExperienceCentres = `
+    <div id="root">
+      <main style="min-height: 100vh; background-color: #FAF7F2; color: #1C2331; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <nav aria-label="Breadcrumb" style="background: #F4EFE6; border-bottom: 1px solid #E5DEC9; padding: 12px 24px; font-size: 13px;">
+          <div style="max-width: 1280px; margin: 0 auto;">
+            <a href="/" style="color: #57534e; text-decoration: none;">Home</a> &gt;
+            <span style="color: #1C2331; font-weight: 600;">Experience Centres</span>
+          </div>
+        </nav>
+
+        <section style="background: #1C2331; color: #FAF7F2; padding: 56px 24px;">
+          <div style="max-width: 1280px; margin: 0 auto;">
+            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: #C5A059; display: block; margin-bottom: 10px;">ROYAL EPIC EXPERIENCE CENTRES</span>
+            <h1 style="font-size: 38px; font-weight: 800; color: #ffffff; margin: 0 0 16px 0;">Four Locations. One Royal Epic Experience.</h1>
+            <p style="font-size: 17px; line-height: 1.7; color: #d6d3d1; max-width: 820px; margin: 0 0 24px 0;">
+              Discover the upcoming Royal Epic Experience Centres across Bengaluru, created to bring customers closer to our vision of home construction and turnkey interiors.
+            </p>
+            <img src="/images/royal-epic-experience-centre-exterior.png" alt="Proposed architectural exterior concept of the upcoming Royal Epic Experience Centre in Bengaluru" style="width: 100%; max-width: 960px; height: auto; border-radius: 16px; border: 1px solid #334155;" />
+          </div>
+        </section>
+
+        <section style="max-width: 1280px; margin: 0 auto; padding: 48px 24px;">
+          <h2 style="font-size: 28px; font-weight: 700; color: #1C2331; margin: 0 0 10px 0;">Our Upcoming Experience Centre Locations</h2>
+          <p style="font-size: 16px; line-height: 1.7; color: #57534e; margin: 0 0 28px 0;">
+            Four carefully selected locations across Bengaluru, bringing the Royal Epic experience closer to more customers.
+          </p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 48px;">
+            <article style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 24px;">
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8C6D3B; margin: 0 0 6px 0;">Upcoming Experience Centre</p>
+              <h3 style="font-size: 20px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Bannerghatta Road</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Planned to serve homeowners and families across South Bengaluru looking for residential construction and turnkey interior design guidance.</p>
+            </article>
+            <article style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 24px;">
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8C6D3B; margin: 0 0 6px 0;">Upcoming Experience Centre</p>
+              <h3 style="font-size: 20px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Devanahalli Road</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Envisioned to support independent home builders, villa owners and residential developments across North Bengaluru.</p>
+            </article>
+            <article style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 24px;">
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8C6D3B; margin: 0 0 6px 0;">Upcoming Experience Centre</p>
+              <h3 style="font-size: 20px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Sarjapur Road</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Planned to bring custom modular interiors, architectural woodwork and construction consultation closer to East and Southeast Bengaluru.</p>
+            </article>
+            <article style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 24px;">
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8C6D3B; margin: 0 0 6px 0;">Upcoming Experience Centre</p>
+              <h3 style="font-size: 20px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Doddaballapur Road</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Selected to serve expanding plotted developments, independent homes and residential communities along the Doddaballapur Road corridor.</p>
+            </article>
+          </div>
+
+          <h2 style="font-size: 28px; font-weight: 700; color: #1C2331; margin: 0 0 10px 0;">More Than a Showroom. A Complete Experience.</h2>
+          <p style="font-size: 16px; line-height: 1.7; color: #57534e; margin: 0 0 24px 0;">
+            Our upcoming Experience Centres are envisioned as spaces where customers can explore Royal Epic's approach to home construction, turnkey interiors and thoughtfully designed living spaces.
+          </p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 48px;">
+            <div style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 22px;">
+              <h3 style="font-size: 18px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Home Interior Solutions</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Envisioned as thoughtfully arranged living, dining and bedroom concepts where homeowners can explore layout possibilities for apartments, villas and independent homes.</p>
+            </div>
+            <div style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 22px;">
+              <h3 style="font-size: 18px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Modular Kitchen Concepts</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Planned kitchen concept zones designed to help families evaluate ergonomic workflows, storage configurations, countertop finishes and precision hardware options.</p>
+            </div>
+            <div style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 22px;">
+              <h3 style="font-size: 18px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Materials and Finishes</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">A curated material exploration area envisioned for comparing core boards, veneers, laminates, architectural door systems and surface textures firsthand.</p>
+            </div>
+            <div style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 22px;">
+              <h3 style="font-size: 18px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Home Construction Solutions</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">Planned consultation spaces introducing Royal Epic’s residential building construction approach, architectural planning standards and stage-wise execution philosophy.</p>
+            </div>
+            <div style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 22px;">
+              <h3 style="font-size: 18px; font-weight: 700; color: #1C2331; margin: 0 0 8px 0;">Design Inspiration</h3>
+              <p style="font-size: 14px; line-height: 1.6; color: #57534e; margin: 0;">An inspiring architectural setting created to help homeowners visualise cohesive design directions blending modern functionality with enduring craftsmanship.</p>
+            </div>
+          </div>
+
+          <section style="background: #1C2331; color: #FAF7F2; border-radius: 24px; padding: 36px; margin-bottom: 40px;">
+            <h2 style="font-size: 28px; font-weight: 700; color: #ffffff; margin: 0 0 12px 0;">Grow With Royal Epic</h2>
+            <p style="font-size: 16px; line-height: 1.7; color: #d6d3d1; margin: 0 0 20px 0;">
+              Be part of the Royal Epic expansion journey. We welcome enquiries from entrepreneurs and business partners interested in exploring franchise opportunities.
+            </p>
+            <a href="/contact-us" style="display: inline-block; background: #C5A059; color: #1C2331; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 12px; text-decoration: none;">Enquire About Franchise Opportunities</a>
+          </section>
+
+          <section style="background: #ffffff; border: 1px solid #E5DEC9; border-radius: 16px; padding: 24px;">
+            <h2 style="font-size: 20px; font-weight: 700; color: #1C2331; margin: 0 0 12px 0;">Explore Royal Epic Services</h2>
+            <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.8;">
+              <li><a href="/turnkey-interior-contractors-bangalore" style="color: #8C6D3B; font-weight: 600;">Turnkey Interior Contractors in Bengaluru</a></li>
+              <li><a href="/home-interior-design-bangalore" style="color: #8C6D3B; font-weight: 600;">Home Interior Design Services Bengaluru</a></li>
+              <li><a href="/modular-kitchen-bangalore" style="color: #8C6D3B; font-weight: 600;">Modular Kitchen Design in Bengaluru</a></li>
+              <li><a href="/properties" style="color: #8C6D3B; font-weight: 600;">Royal Epic Properties — Verified Rental Listings in Bengaluru</a></li>
+              <li><a href="/loans" style="color: #8C6D3B; font-weight: 600;">Royal Epic Loans — Home Construction &amp; Interior Finance Assistance</a></li>
+            </ul>
+          </section>
+        </section>
+      </main>
+    </div>
+  `;
+
+  return html.replace('<div id="root"></div>', preRenderedExperienceCentres);
+}
+
+
 
