@@ -63,7 +63,7 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab, onOpenQuote, onOpe
   ];
 
   const galleryLinks = [
-    { label: 'Royal Epic Experience Centres (Coming Soon)', path: '/experience-centres' },
+    { label: 'Franchise & Business Opportunities', path: '/experience-centres' },
     { label: 'Royal Epic Properties – Rental Listings', path: '/properties' },
     { label: 'Royal Epic Loans – Finance Hub', path: '/loans' },
     { label: 'Home Construction Finance Assistance', path: '/loans/home-construction-finance' },

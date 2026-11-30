@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, FileText, CheckCircle2, Upload, Phone, Mail, User, 
   MapPin, Coins, Sparkles, Download
@@ -6,6 +6,23 @@ import {
 import { generateQuotePdf } from '../utils/pdfGenerator';
 import { submitLeadToSupabase } from '../lib/supabase';
 
+export const BUSINESS_ENQUIRY_CATEGORIES = [
+  'Franchise Partnership',
+  'Experience Centre Collaboration',
+  'Investment Partnership',
+] as const;
+
+const STANDARD_PROJECT_TYPES = [
+  'Complete Turnkey Project',
+  'Home Interior / Residence',
+  'Beauty Spa Interior',
+  'Restaurant Interior',
+  'Corporate Office Workspace Planning',
+  'Modular Kitchen & Wardrobes',
+  'WPC Waterproof Doors & Woodwork',
+  'Commercial Showroom / Retail',
+  ...BUSINESS_ENQUIRY_CATEGORIES,
+];
 
 interface QuoteModalProps {
   isOpen: boolean;
@@ -25,11 +42,24 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     phone: '',
     email: '',
     city: '',
-    projectType: prefilledTitle || 'Residential Interior',
+    projectType: prefilledTitle || 'Complete Turnkey Project',
     budget: prefilledBudget || '₹5 Lakhs - ₹15 Lakhs',
     message: '',
     drawingName: '',
   });
+
+  useEffect(() => {
+    if (prefilledTitle) {
+      setFormData((prev) => ({
+        ...prev,
+        projectType: prefilledTitle,
+      }));
+    }
+  }, [prefilledTitle]);
+
+  const isBusinessPartnershipEnquiry =
+    BUSINESS_ENQUIRY_CATEGORIES.includes(formData.projectType as any) ||
+    /franchise|collaboration|investment|partner/i.test(formData.projectType);
 
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [quoteId, setQuoteId] = useState('');
@@ -105,13 +135,20 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
         {!isSubmitted ? (
           <div>
             <div className="flex items-center gap-2 mb-2 text-gold text-xs font-bold uppercase tracking-widest">
-              <Sparkles className="w-4 h-4" /> Free Architectural Consultation
+              <Sparkles className="w-4 h-4" />{' '}
+              {isBusinessPartnershipEnquiry
+                ? 'Partner With Royal Epic — Business Enquiry'
+                : 'Free Architectural Consultation'}
             </div>
             <h2 className="text-2xl font-serif font-bold text-white mb-2">
-              Get Custom Quotation
+              {isBusinessPartnershipEnquiry
+                ? 'Register Your Business Interest'
+                : 'Get Custom Quotation'}
             </h2>
             <p className="text-xs text-neutral-400 mb-6">
-              Fill out your project details below to receive a precision estimate & 3D layout consultation.
+              {isBusinessPartnershipEnquiry
+                ? 'Share your contact details and enquiry category below. Our business expansion team will connect with you to discuss partnership possibilities.'
+                : 'Fill out your project details below to receive a precision estimate & 3D layout consultation.'}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -172,7 +209,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
 
                 <div>
                   <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
-                    City / Location *
+                    {isBusinessPartnershipEnquiry ? 'Preferred Bengaluru Locality / City *' : 'City / Location *'}
                   </label>
                   <div className="relative">
                     <MapPin className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -181,7 +218,11 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                       required
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      placeholder="e.g. Mumbai, Hyderabad, Delhi"
+                      placeholder={
+                        isBusinessPartnershipEnquiry
+                          ? 'e.g. Bannerghatta Road, Sarjapur Road, Bengaluru'
+                          : 'e.g. Bengaluru, Mumbai, Hyderabad'
+                      }
                       className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-gold"
                     />
                   </div>
@@ -191,33 +232,44 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
-                    Type of Project *
+                    {isBusinessPartnershipEnquiry ? 'Enquiry Category *' : 'Type of Project *'}
                   </label>
                   <select
                     value={formData.projectType}
                     onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
                     className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-gold cursor-pointer"
                   >
-                    <option value="Complete Turnkey Project">Complete Turnkey Project</option>
-                    <option value="Home Interior / Residence">Home Interior / Residence</option>
-                    <option value="Beauty Spa Interior">Beauty Spa Interior</option>
-                    <option value="Restaurant Interior">Restaurant Interior</option>
-                    <option value="Corporate Office Workspace Planning">Corporate Office Workspace Planning</option>
-                    <option value="Modular Kitchen & Wardrobes">Modular Kitchen & Wardrobes</option>
-                    <option value="WPC Waterproof Doors & Woodwork">WPC Waterproof Doors & Woodwork</option>
-                    <option value="Commercial Showroom / Retail">Commercial Showroom / Retail</option>
+                    {!STANDARD_PROJECT_TYPES.includes(formData.projectType as any) && formData.projectType && (
+                      <option value={formData.projectType}>{formData.projectType}</option>
+                    )}
+                    <optgroup label="Business & Partnership Opportunities">
+                      <option value="Franchise Partnership">Franchise Partnership</option>
+                      <option value="Experience Centre Collaboration">Experience Centre Collaboration</option>
+                      <option value="Investment Partnership">Investment Partnership</option>
+                    </optgroup>
+                    <optgroup label="Interior & Turnkey Projects">
+                      <option value="Complete Turnkey Project">Complete Turnkey Project</option>
+                      <option value="Home Interior / Residence">Home Interior / Residence</option>
+                      <option value="Beauty Spa Interior">Beauty Spa Interior</option>
+                      <option value="Restaurant Interior">Restaurant Interior</option>
+                      <option value="Corporate Office Workspace Planning">Corporate Office Workspace Planning</option>
+                      <option value="Modular Kitchen & Wardrobes">Modular Kitchen & Wardrobes</option>
+                      <option value="WPC Waterproof Doors & Woodwork">WPC Waterproof Doors & Woodwork</option>
+                      <option value="Commercial Showroom / Retail">Commercial Showroom / Retail</option>
+                    </optgroup>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
-                    Estimated Budget Range *
+                    {isBusinessPartnershipEnquiry ? 'Discussion Scope / Range' : 'Estimated Budget Range *'}
                   </label>
                   <select
                     value={formData.budget}
                     onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
                     className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-gold cursor-pointer"
                   >
+                    <option value="To Be Discussed With Royal Epic">To Be Discussed With Royal Epic</option>
                     <option value="₹5 Lakhs - ₹15 Lakhs">₹5 Lakhs - ₹15 Lakhs</option>
                     <option value="₹15 Lakhs - ₹30 Lakhs">₹15 Lakhs - ₹30 Lakhs</option>
                     <option value="₹30 Lakhs - ₹50 Lakhs">₹30 Lakhs - ₹50 Lakhs</option>
@@ -226,32 +278,38 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
-                  Upload Floor Plan / Drawing (Optional)
-                </label>
-                <div className="relative border border-dashed border-white/20 rounded-xl p-3 text-center bg-black/40 cursor-pointer hover:border-gold transition-colors">
-                  <input
-                    type="file"
-                    onChange={handleFileUpload}
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  />
-                  <span className="text-xs text-neutral-300 font-medium flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4 text-gold" />
-                    {formData.drawingName || 'Click to attach PDF / Drawing / CAD sketch'}
-                  </span>
+              {!isBusinessPartnershipEnquiry && (
+                <div>
+                  <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
+                    Upload Floor Plan / Drawing (Optional)
+                  </label>
+                  <div className="relative border border-dashed border-white/20 rounded-xl p-3 text-center bg-black/40 cursor-pointer hover:border-gold transition-colors">
+                    <input
+                      type="file"
+                      onChange={handleFileUpload}
+                      className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    />
+                    <span className="text-xs text-neutral-300 font-medium flex items-center justify-center gap-2">
+                      <Upload className="w-4 h-4 text-gold" />
+                      {formData.drawingName || 'Click to attach PDF / Drawing / CAD sketch'}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
                 <label className="text-[11px] font-bold uppercase text-neutral-400 block mb-1">
-                  Project Message / Details
+                  {isBusinessPartnershipEnquiry ? 'Message / Partnership Interest Details' : 'Project Message / Details'}
                 </label>
                 <textarea
                   rows={3}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Mention area dimensions, preferred materials, or timeline..."
+                  placeholder={
+                    isBusinessPartnershipEnquiry
+                      ? 'Share your preferred Bengaluru location, background or questions regarding Franchise Partnership, Business Collaboration or Investment Partnership...'
+                      : 'Mention area dimensions, preferred materials, or timeline...'
+                  }
                   className="w-full bg-black/60 border border-white/15 rounded-xl p-3 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-gold"
                 />
               </div>
@@ -260,7 +318,9 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                 type="submit"
                 className="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold via-amber-400 to-yellow-500 text-black font-bold text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
               >
-                Submit Custom Quotation Request
+                {isBusinessPartnershipEnquiry
+                  ? 'Submit Partnership Enquiry'
+                  : 'Submit Custom Quotation Request'}
               </button>
 
             </form>
